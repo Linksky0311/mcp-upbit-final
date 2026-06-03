@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upbit MCP Demo</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #0d1117;
+  --surface:  #161b22;
+  --border:   #30363d;
+  --text:     #e6edf3;
+  --muted:    #8b949e;
+  --accent:   #2f81f7;
+  --green:    #3fb950;
+  --red:      #f85149;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+header .badge {
+  background: rgba(47,129,247,0.15);
+  color: var(--accent);
+  border: 1px solid rgba(47,129,247,0.3);
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+header .sub { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+/* ── Tabs ── */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.tab {
+  padding: 11px 20px;
+  cursor: pointer;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.15s;
+  font-size: 13px;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── Content ── */
+.content { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── Card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title code {
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  color: var(--accent);
+  font-size: 13px;
+  background: rgba(47,129,247,0.08);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* ── Controls ── */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+select, input[type=text], input[type=number] {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+select:focus, input:focus { border-color: var(--accent); }
+button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 7px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+button:hover { opacity: 0.85; }
+button.secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+button.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Stats grid ── */
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 4px; }
+.stat {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 11px 13px;
+}
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+.stat-value { font-size: 16px; font-weight: 600; }
+
+/* ── Table ── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+td { padding: 8px 12px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(47,129,247,0.04); }
+
+/* ── Colors ── */
+.up   { color: var(--green); }
+.down { color: var(--red); }
+
+/* ── Badges ── */
+.badge-ask { background: rgba(248,81,73,0.12); color: var(--red);   border: 1px solid rgba(248,81,73,0.2); padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.badge-bid { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.2);  padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+
+/* ── Tool card ── */
+.tool-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tool-icon { color: var(--accent); font-size: 18px; margin-top: 1px; }
+.tool-name {
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.tool-desc { color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* ── Flow diagram ── */
+.flow {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 18px;
+  font-size: 13px;
+  line-height: 2;
+  color: var(--muted);
+}
+.flow .node {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 10px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.flow .arrow { color: var(--accent); margin: 0 6px; }
+
+/* ── Market chips ── */
+.chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Misc ── */
+.loading { color: var(--muted); padding: 24px; text-align: center; font-size: 13px; }
+.error-msg { color: var(--red); padding: 12px; background: rgba(248,81,73,0.08); border-radius: 6px; font-size: 13px; }
+.separator { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+.count-pill {
+  background: rgba(47,129,247,0.12);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.orderbook-bar {
+  height: 3px;
+  border-radius: 2px;
+  margin-top: 3px;
+  display: inline-block;
+  vertical-align: middle;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Upbit MCP Demo</h1>
+  <span class="badge">기말 과제</span>
+  <span class="sub">Browser → Starlette (MCP Client) → Upbit MCP Server → api.upbit.com</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('tools')">도구 목록</div>
+  <div class="tab" onclick="switchTab('price')">가격 조회</div>
+  <div class="tab" onclick="switchTab('orderbook')">호가창</div>
+  <div class="tab" onclick="switchTab('candles')">캔들</div>
+  <div class="tab" onclick="switchTab('trades')">체결 내역</div>
+  <div class="tab" onclick="switchTab('markets')">마켓 목록</div>
+</div>
+
+<div class="content">
+
+  <!-- ── 도구 목록 ── -->
+  <div class="panel active" id="panel-tools">
+    <div class="card">
+      <div class="card-title">MCP 흐름 구조</div>
+      <div class="flow">
+        <span class="node">Browser UI</span>
+        <span class="arrow">→</span>
+        <span class="node">Starlette (MCP Client)</span>
+        <span class="arrow">→ list_tools() / call_tool() →</span>
+        <span class="node">Upbit MCP Server</span>
+        <span class="arrow">→</span>
+        <span class="node">api.upbit.com</span>
+        <br>
+        <span style="padding-left:4px; font-size:12px; color:var(--muted)">결과는 역순으로 반환되어 브라우저에 표시됩니다.</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">
+        <span>MCP 서버 도구 목록 <code>list_tools()</code></span>
+        <button onclick="loadTools()">새로고침</button>
+      </div>
+      <div id="tools-list"><div class="loading">로딩 중...</div></div>
+    </div>
+  </div>
+
+  <!-- ── 가격 조회 ── -->
+  <div class="panel" id="panel-price">
+    <div class="card">
+      <div class="card-title"><span>코인 가격 조회</span><code>get_coin_price(market)</code></div>
+      <div class="row">
+        <select id="price-market">
+          <option>KRW-BTC</option><option>KRW-ETH</option><option>KRW-XRP</option>
+          <option>KRW-SOL</option><option>KRW-BNB</option><option>KRW-ADA</option>
+          <option>KRW-DOGE</option><option>KRW-DOT</option><option>KRW-AVAX</option>
+          <option>KRW-LINK</option><option>KRW-ATOM</option><option>KRW-ETC</option>
+          <option>KRW-TRX</option><option>KRW-NEAR</option>
+        </select>
+        <button onclick="loadPrice()">조회</button>
+      </div>
+      <div id="price-result"></div>
+    </div>
+  </div>
+
+  <!-- ── 호가창 ── -->
+  <div class="panel" id="panel-orderbook">
+    <div class="card">
+      <div class="card-title"><span>호가창 (주문장)</span><code>get_orderbook(market)</code></div>
+      <div class="row">
+        <select id="ob-market">
+          <option>KRW-BTC</option><option>KRW-ETH</option><option>KRW-XRP</option>
+          <option>KRW-SOL</option><option>KRW-BNB</option><option>KRW-ADA</option>
+          <option>KRW-DOGE</option><option>KRW-DOT</option>
+        </select>
+        <button onclick="loadOrderbook()">조회</button>
+      </div>
+      <div id="ob-result"></div>
+    </div>
+  </div>
+
+  <!-- ── 캔들 ── -->
+  <div class="panel" id="panel-candles">
+    <div class="card">
+      <div class="card-title"><span>일봉 캔들 데이터</span><code>get_candles(market, count)</code></div>
+      <div class="row">
+        <select id="candle-market">
+          <option>KRW-BTC</option><option>KRW-ETH</option><option>KRW-XRP</option>
+          <option>KRW-SOL</option><option>KRW-BNB</option>
+        </select>
+        <select id="candle-count">
+          <option value="7">7일</option>
+          <option value="14">14일</option>
+          <option value="30">30일</option>
+        </select>
+        <button onclick="loadCandles()">조회</button>
+      </div>
+      <div id="candle-result"></div>
+    </div>
+  </div>
+
+  <!-- ── 체결 내역 ── -->
+  <div class="panel" id="panel-trades">
+    <div class="card">
+      <div class="card-title"><span>최근 체결 내역</span><code>get_recent_trades(market, count)</code></div>
+      <div class="row">
+        <select id="trade-market">
+          <option>KRW-BTC</option><option>KRW-ETH</option><option>KRW-XRP</option>
+          <option>KRW-SOL</option><option>KRW-DOGE</option>
+        </select>
+        <select id="trade-count">
+          <option value="10">10건</option>
+          <option value="20">20건</option>
+          <option value="50">50건</option>
+        </select>
+        <button onclick="loadTrades()">조회</button>
+      </div>
+      <div id="trades-result"></div>
+    </div>
+  </div>
+
+  <!-- ── 마켓 목록 ── -->
+  <div class="panel" id="panel-markets">
+    <div class="card">
+      <div class="card-title"><span>거래 가능 마켓 목록</span><code>get_market_list(currency)</code></div>
+      <div class="row">
+        <select id="currency">
+          <option>KRW</option><option>BTC</option><option>USDT</option>
+        </select>
+        <button onclick="loadMarkets()">조회</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">코인 칩을 클릭하면 해당 가격 조회 탭으로 이동합니다.</p>
+      <div id="markets-result"></div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<script>
+const fmt = (n) => n != null ? Number(n).toLocaleString('ko-KR') : '-';
+const TABS = ['tools', 'price', 'orderbook', 'candles', 'trades', 'markets'];
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((el, i) =>
+    el.classList.toggle('active', TABS[i] === name));
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+}
+
+async function apiFetch(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+function showError(el, msg) {
+  el.innerHTML = `<div class="error-msg">오류: ${msg}</div>`;
+}
+
+// MCP 호출 메타데이터 박스 — 어떤 도구가 어떤 인수로 호출됐는지 표시
+function mcpMeta(resp) {
+  if (!resp || !resp.tool) return '';
+  const args = JSON.stringify(resp.arguments || {});
+  const tools = (resp.available_tools || []).join(', ') || '-';
+  return `<div style="background:rgba(47,129,247,0.06);border:1px solid rgba(47,129,247,0.2);border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:12px;line-height:1.8">
+    <span style="color:var(--muted)">MCP call_tool()</span>
+    <code style="color:var(--accent);margin-left:6px;background:rgba(47,129,247,0.1);padding:1px 8px;border-radius:4px">${resp.tool}(${args})</code>
+    <br><span style="color:var(--muted)">사용 가능한 도구: </span><span style="color:var(--muted)">${tools}</span>
+  </div>`;
+}
+
+// ── 도구 목록 ────────────────────────────────────────────────────────────────
+async function loadTools() {
+  const el = document.getElementById('tools-list');
+  el.innerHTML = '<div class="loading">MCP list_tools() 호출 중...</div>';
+  try {
+    const resp = await apiFetch('/api/tools');
+    const tools = resp.tools || resp;  // {ok, tools:[...]} 또는 [...] 형태 모두 처리
+    el.innerHTML = tools.map(t => `
+      <div class="tool-item">
+        <div class="tool-icon">⚙</div>
+        <div>
+          <div class="tool-name">${t.name}()</div>
+          <div class="tool-desc">${t.description.replace(/\n/g, '<br>')}</div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) { showError(el, e.message); }
+}
+
+// ── 가격 조회 ────────────────────────────────────────────────────────────────
+async function loadPrice() {
+  const market = document.getElementById('price-market').value;
+  const el = document.getElementById('price-result');
+  el.innerHTML = '<div class="loading">조회 중...</div>';
+  try {
+    const resp = await apiFetch(`/api/price?market=${market}`);
+    if (!resp.ok) { showError(el, resp.error || '오류 발생'); return; }
+    const d = resp.result;
+    if (d.error) { showError(el, d.error); return; }
+    const up = d['변동률_24h(%)'] >= 0;
+    const upCls = up ? 'up' : 'down';
+    const arrow = up ? '▲' : '▼';
+    el.innerHTML = mcpMeta(resp) + `
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">현재가</div>
+          <div class="stat-value" style="font-size:20px">${fmt(d['현재가'])} ₩</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">24h 변동률</div>
+          <div class="stat-value ${upCls}">${arrow} ${Math.abs(d['변동률_24h(%)']).toFixed(2)}%</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">24h 변동가</div>
+          <div class="stat-value ${upCls}" style="font-size:14px">${up?'+':''}${fmt(d['변동가_24h'])} ₩</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">시가</div>
+          <div class="stat-value" style="font-size:14px">${fmt(d['시가'])}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">고가</div>
+          <div class="stat-value up" style="font-size:14px">${fmt(d['고가'])}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">저가</div>
+          <div class="stat-value down" style="font-size:14px">${fmt(d['저가'])}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">전일 종가</div>
+          <div class="stat-value" style="font-size:14px">${fmt(d['전일종가'])}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">24h 거래량</div>
+          <div class="stat-value" style="font-size:13px">${d['거래량_24h']}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">24h 거래대금</div>
+          <div class="stat-value" style="font-size:12px">${fmt(d['거래대금_24h'])} ₩</div>
+        </div>
+      </div>
+      <p style="font-size:11px; color:var(--muted); margin-top:10px;">조회 시각 (UTC): ${d['조회시각(UTC)']}</p>
+    `;
+  } catch (e) { showError(el, e.message); }
+}
+
+// ── 호가창 ───────────────────────────────────────────────────────────────────
+async function loadOrderbook() {
+  const market = document.getElementById('ob-market').value;
+  const el = document.getElementById('ob-result');
+  el.innerHTML = '<div class="loading">조회 중...</div>';
+  try {
+    const resp = await apiFetch(`/api/orderbook?market=${market}`);
+    if (!resp.ok) { showError(el, resp.error || '오류 발생'); return; }
+    const d = resp.result;
+    if (d.error) { showError(el, d.error); return; }
+    const units = d['호가_목록(상위10)'];
+    const maxAsk = Math.max(...units.map(u => u['매도_수량']));
+    const maxBid = Math.max(...units.map(u => u['매수_수량']));
+    el.innerHTML = mcpMeta(resp) + `
+      <div style="display:flex; gap:20px; font-size:12px; color:var(--muted); margin-bottom:10px;">
+        <span>총 매도 물량: <b style="color:var(--red)">${d['총_매도_물량']}</b></span>
+        <span>총 매수 물량: <b style="color:var(--green)">${d['총_매수_물량']}</b></span>
+      </div>
+      <table>
+        <thead><tr>
+          <th style="color:var(--red)">매도 수량</th>
+          <th style="color:var(--red)">매도가 (₩)</th>
+          <th style="color:var(--green)">매수가 (₩)</th>
+          <th style="color:var(--green)">매수 수량</th>
+        </tr></thead>
+        <tbody>
+          ${units.map(u => {
+            const askPct = Math.round((u['매도_수량'] / maxAsk) * 80);
+            const bidPct = Math.round((u['매수_수량'] / maxBid) * 80);
+            return `<tr>
+              <td style="color:var(--red)">
+                <span class="orderbook-bar" style="width:${askPct}px; background:rgba(248,81,73,0.25)"></span>
+                ${u['매도_수량']}
+              </td>
+              <td style="color:var(--red); font-weight:700">${fmt(u['매도가'])}</td>
+              <td style="color:var(--green); font-weight:700">${fmt(u['매수가'])}</td>
+              <td style="color:var(--green)">
+                ${u['매수_수량']}
+                <span class="orderbook-bar" style="width:${bidPct}px; background:rgba(63,185,80,0.25)"></span>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (e) { showError(el, e.message); }
+}
+
+// ── 캔들 ────────────────────────────────────────────────────────────────────
+async function loadCandles() {
+  const market = document.getElementById('candle-market').value;
+  const count = document.getElementById('candle-count').value;
+  const el = document.getElementById('candle-result');
+  el.innerHTML = '<div class="loading">조회 중...</div>';
+  try {
+    const resp = await apiFetch(`/api/candles?market=${market}&count=${count}`);
+    if (!resp.ok) { showError(el, resp.error || '오류 발생'); return; }
+    const d = resp.result;
+    if (d.error) { showError(el, d.error); return; }
+    const candles = d['일봉_데이터'];
+    el.innerHTML = mcpMeta(resp) + `
+      <table>
+        <thead><tr>
+          <th>날짜</th><th>시가</th><th>고가</th><th>저가</th><th>종가</th><th>거래량</th><th>등락</th>
+        </tr></thead>
+        <tbody>
+          ${candles.map((c, i) => {
+            const prev = candles[i + 1];
+            const change = prev ? ((c['종가'] - prev['종가']) / prev['종가'] * 100).toFixed(2) : null;
+            const upCls = !change || change >= 0 ? 'up' : 'down';
+            const arrow = !change ? '' : (change >= 0 ? '▲' : '▼');
+            return `<tr>
+              <td>${c['날짜(KST)']}</td>
+              <td>${fmt(c['시가'])}</td>
+              <td class="up">${fmt(c['고가'])}</td>
+              <td class="down">${fmt(c['저가'])}</td>
+              <td class="${upCls}" style="font-weight:700">${fmt(c['종가'])}</td>
+              <td style="color:var(--muted)">${c['거래량']}</td>
+              <td class="${upCls}">${change ? `${arrow} ${Math.abs(change)}%` : '-'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (e) { showError(el, e.message); }
+}
+
+// ── 체결 내역 ────────────────────────────────────────────────────────────────
+async function loadTrades() {
+  const market = document.getElementById('trade-market').value;
+  const count = document.getElementById('trade-count').value;
+  const el = document.getElementById('trades-result');
+  el.innerHTML = '<div class="loading">조회 중...</div>';
+  try {
+    const resp = await apiFetch(`/api/trades?market=${market}&count=${count}`);
+    if (!resp.ok) { showError(el, resp.error || '오류 발생'); return; }
+    const d = resp.result;
+    if (d.error) { showError(el, d.error); return; }
+    el.innerHTML = mcpMeta(resp) + `
+      <table>
+        <thead><tr>
+          <th>체결 시각 (UTC)</th>
+          <th>구분</th>
+          <th>체결 가격 (₩)</th>
+          <th>체결 수량</th>
+          <th>체결 금액 (₩)</th>
+        </tr></thead>
+        <tbody>
+          ${d['체결내역'].map(t => `
+            <tr>
+              <td style="color:var(--muted); font-size:12px">${t['체결시각(UTC)']}</td>
+              <td><span class="${t['구분']==='매수'?'badge-bid':'badge-ask'}">${t['구분']}</span></td>
+              <td style="font-weight:700">${fmt(t['체결가격'])}</td>
+              <td>${t['체결수량']}</td>
+              <td>${fmt(t['체결금액'])}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (e) { showError(el, e.message); }
+}
+
+// ── 마켓 목록 ────────────────────────────────────────────────────────────────
+async function loadMarkets() {
+  const currency = document.getElementById('currency').value;
+  const el = document.getElementById('markets-result');
+  el.innerHTML = '<div class="loading">조회 중...</div>';
+  try {
+    const resp = await apiFetch(`/api/markets?currency=${currency}`);
+    if (!resp.ok) { showError(el, resp.error || '오류 발생'); return; }
+    const d = resp.result;
+    if (d.error) { showError(el, d.error); return; }
+    el.innerHTML = mcpMeta(resp) + `
+      <p style="margin-bottom:10px; font-size:12px; color:var(--muted)">
+        총 <span class="count-pill">${d['총_마켓수']}</span>개 마켓
+      </p>
+      <div class="chip-grid">
+        ${d['마켓목록'].map(m => `
+          <div class="chip" title="${m['영문명']}"
+               onclick="gotoPrice('${m.market}')">
+            <b>${m['market'].split('-')[1]}</b>
+            <span style="color:var(--muted); font-size:10px; margin-left:4px">${m['한글명']}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch (e) { showError(el, e.message); }
+}
+
+function gotoPrice(market) {
+  const sel = document.getElementById('price-market');
+  let found = false;
+  for (const opt of sel.options) {
+    if (opt.value === market) { sel.value = market; found = true; break; }
+  }
+  if (!found) {
+    const opt = new Option(market, market);
+    sel.add(opt);
+    sel.value = market;
+  }
+  switchTab('price');
+  loadPrice();
+}
+
+// 최초 로딩
+loadTools();
+</script>
+</body>
+</html>
